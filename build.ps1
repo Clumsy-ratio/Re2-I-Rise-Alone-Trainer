@@ -24,5 +24,7 @@ foreach ($f in @("characters.json","properties.json")) {
   Copy-Item (Join-Path $root "data\$f") (Join-Path $out "data") -Force
 }
 
+Copy-Item (Join-Path $root "docs\使用说明.txt") $out -Force -ErrorAction SilentlyContinue
+
 Write-Host "输出: $out" -ForegroundColor Green
 Get-ChildItem $out -Filter *.exe | Select-Object Name, Length
