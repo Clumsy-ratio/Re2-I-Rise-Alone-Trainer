@@ -1,0 +1,196 @@
+[
+  {
+    "key": "MMFavorability",
+    "enumValue": 13,
+    "code": "MM",
+    "name": "妹妹",
+    "confidence": "high",
+    "evidence": "Assembly-CSharp__2.cpp:10710-10729 MMFavorability→MeiMei.GetSprites()；MapMeiMei.png；官方演员表 赵雪敏 饰 妹妹",
+    "kind": "heroine",
+    "roleField": "MeiMei",
+    "display": "妹妹"
+  },
+  {
+    "key": "BZPFavorability",
+    "enumValue": 8,
+    "code": "BZP",
+    "name": "包租婆",
+    "confidence": "high",
+    "evidence": "il2cppOutput/Assembly-CSharp__2.cpp:10761-10781 注释 if(dic.GetProperty(nameof(PropertyTypeValue.BZPFavorability))>0) → allSprite.AddRange(BaoZhuPo.GetSprites())；MapLoadData 有 SpriteData BaoZhuPo，MapBaoZhuPo.png",
+    "kind": "heroine",
+    "roleField": "BaoZhuPo",
+    "display": "包租婆"
+  },
+  {
+    "key": "LQTFavorability",
+    "enumValue": 12,
+    "code": "LQT",
+    "name": "李青铜",
+    "confidence": "high",
+    "evidence": "Assembly-CSharp__2.cpp:10787-10800 LQTFavorability→LiQinTon.GetSprites()；MapLiQinTon.png；官方演员表 麦嘉怡 饰 李青铜",
+    "kind": "heroine",
+    "roleField": "LiQinTon",
+    "display": "李青铜"
+  },
+  {
+    "key": "WDLYFavorability",
+    "enumValue": 9,
+    "code": "WDLY",
+    "name": "维多利亚",
+    "confidence": "high",
+    "evidence": "Assembly-CSharp__2.cpp:10839-10854 WDLYFavorability→GonShiLaoBan.GetSprites()（公司老板）；官方演员表 章滢 饰 维多利亚",
+    "kind": "heroine",
+    "roleField": "GonShiLaoBan",
+    "display": "维多利亚"
+  },
+  {
+    "key": "XFPFavorability",
+    "enumValue": 10,
+    "code": "XFP",
+    "name": "小富婆",
+    "confidence": "high",
+    "evidence": "Assembly-CSharp__2.cpp:10813-10828 XFPFavorability→XiaoFuPo.GetSprites()；MapLoadData 有 SpriteData XiaoFuPo",
+    "kind": "heroine",
+    "roleField": "XiaoFuPo",
+    "display": "小富婆"
+  },
+  {
+    "key": "XXGFavorability",
+    "enumValue": 11,
+    "code": "XXG",
+    "name": "吸血鬼",
+    "confidence": "high",
+    "evidence": "Assembly-CSharp__2.cpp:10865-10880 XXGFavorability→XiXueGui.GetSprites()；官方演员表 严冉 饰 安冉（吸血鬼）",
+    "kind": "heroine",
+    "roleField": "XiXueGui",
+    "display": "吸血鬼（安冉）"
+  },
+  {
+    "key": "LBNFavorability",
+    "enumValue": 14,
+    "code": "LBN",
+    "name": "婉瑜",
+    "confidence": "high",
+    "evidence": "Assembly-CSharp__2.cpp:10735-10754 LBNFavorability→JiuBaLaoBanNian.GetSprites()（酒吧老板娘）；GameDataMrg.GetPropertyNorEquip 把 WYFavorability 重定向到 LBNFavorability（Assembly-CSharp__3.cpp:21884-21903）；官方演员表 桥曜娜 饰 婉瑜=酒吧老板娘",
+    "kind": "heroine",
+    "roleField": "JiuBaLaoBan",
+    "display": "婉瑜（酒吧老板娘）"
+  },
+  {
+    "key": "XJMFavorability",
+    "enumValue": 18,
+    "code": "XJM",
+    "name": "林小雨",
+    "confidence": "medium",
+    "evidence": "Assembly-CSharp__2.cpp:10891-10906 XJMFavorability→XiJiaoMei.GetSprites()（洗脚妹）；GetPropertyNorEquip 把 LXYavorability 重定向到 XJMFavorability（Assembly-CSharp__3.cpp:21909-21928），即洗脚妹=林小雨；Chat/LinXiaoYu_* 资源与官方演员表 钟琬淇 饰 林小雨",
+    "kind": "heroine",
+    "roleField": "LinXiaoYu",
+    "display": "林小雨（洗脚妹）"
+  },
+  {
+    "key": "MSFavorability",
+    "enumValue": 20,
+    "code": "MS",
+    "name": "余月",
+    "confidence": "high",
+    "evidence": "Assembly-CSharp__2.cpp:10917-10932 MSFavorability→MiShu.GetSprites()（秘书）；Chat/MiShu_YuYue.asset 表明秘书=余月；官方演员表 AIGC豆妹 饰 余月",
+    "kind": "heroine",
+    "roleField": "MiShu",
+    "display": "余月（秘书）"
+  },
+  {
+    "key": "PZFavorability",
+    "enumValue": 31,
+    "code": "PZ",
+    "name": "盆栽",
+    "confidence": "high",
+    "evidence": "Assembly-CSharp__2.cpp:10943-10955 PZFavorability→PenZai.GetSprites()。注意：PZ 是盆栽（非人物）的好感度彩蛋，不是角色。",
+    "kind": "easter-egg",
+    "roleField": "ZhiWuNian",
+    "display": "盆栽（彩蛋）"
+  },
+  {
+    "key": "ZXSNFavorability",
+    "enumValue": 15,
+    "code": "ZXSN",
+    "name": "",
+    "confidence": "unknown",
+    "evidence": "枚举存在（dump.cs:158902），但整个 il2cpp 输出里只在“一键加好感道具”的 AddProperty 列表中出现（Assembly-CSharp__7.cpp:48341），未绑定任何角色 SpriteData/角色字段，资源包内未提取到中文名。未确定。",
+    "kind": "unknown",
+    "display": ""
+  },
+  {
+    "key": "DBNFavorability",
+    "enumValue": 16,
+    "code": "DBN",
+    "name": "",
+    "confidence": "unknown",
+    "evidence": "同上，仅出现在 Assembly-CSharp__7.cpp:48347 的道具加好感列表，无角色绑定，中文名未确定。",
+    "kind": "unknown",
+    "display": ""
+  },
+  {
+    "key": "LJFavorability",
+    "enumValue": 17,
+    "code": "LJ",
+    "name": "",
+    "confidence": "unknown",
+    "evidence": "同上，仅出现在 Assembly-CSharp__7.cpp:48353 的道具加好感列表，无角色绑定，中文名未确定。",
+    "kind": "unknown",
+    "display": ""
+  },
+  {
+    "key": "NAMFavorability",
+    "enumValue": 19,
+    "code": "NAM",
+    "name": "",
+    "confidence": "unknown",
+    "evidence": "同上，仅出现在 Assembly-CSharp__7.cpp:48365 的道具加好感列表，无角色绑定，中文名未确定。",
+    "kind": "unknown",
+    "display": ""
+  },
+  {
+    "key": "TSGSNFavorability",
+    "enumValue": 51,
+    "code": "TSGSN",
+    "name": "小富婆",
+    "confidence": "medium",
+    "evidence": "旧键别名：GameDataMrg.GetPropertyNorEquip 中 TSGSNFavorability 被重写为 XFPFavorability（Assembly-CSharp__3.cpp:21392-21413 / 21834-21853），即与小富婆同一角色",
+    "kind": "legacy-alias",
+    "legacyOf": "XFP",
+    "display": "小富婆"
+  },
+  {
+    "key": "XXSNFavorability",
+    "enumValue": 52,
+    "code": "XXSN",
+    "name": "吸血鬼",
+    "confidence": "medium",
+    "evidence": "旧键别名：XXSNFavorability→XXGFavorability（Assembly-CSharp__3.cpp:21417-21436 / 21859-21878），即与吸血鬼（安冉）同一角色",
+    "kind": "legacy-alias",
+    "legacyOf": "XXG",
+    "display": "吸血鬼"
+  },
+  {
+    "key": "WYFavorability",
+    "enumValue": 53,
+    "code": "WY",
+    "name": "婉瑜",
+    "confidence": "high",
+    "evidence": "旧键别名：WYFavorability→LBNFavorability（Assembly-CSharp__3.cpp:21442-21461 / 21884-21903）；本地化包内读到 '老板娘|Wan Yu|婉瑜'；官方演员表 桥曜娜 饰 婉瑜",
+    "kind": "legacy-alias",
+    "legacyOf": "LBN",
+    "display": "婉瑜"
+  },
+  {
+    "key": "LXYavorability",
+    "enumValue": 54,
+    "code": "LXY",
+    "name": "林小雨",
+    "confidence": "high",
+    "evidence": "枚举成员名字就是 LXYavorability（dump.cs:158941）；MapLinXiaoYu.png、Chat/LinXiaoYu_* 资源；GetPropertyNorEquip 中 LXYavorability→XJMFavorability（Assembly-CSharp__3.cpp:21909-21928）；官方演员表 钟琬淇 饰 林小雨",
+    "kind": "legacy-alias",
+    "legacyOf": "XJM",
+    "display": "林小雨"
+  }
+]

@@ -1,0 +1,8 @@
+bin/
+obj/
+src/nugetcache/
+src/pkgs/
+out/
+tools/il2cppdumper/
+tools/*.zip
+*.user

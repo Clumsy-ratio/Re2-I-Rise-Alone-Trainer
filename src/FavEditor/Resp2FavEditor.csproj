@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>Resp2FavEditor</AssemblyName>
+    <RootNamespace>Resp2FavEditor</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <AssemblyTitle>重生2：我独自逆袭 — 好感度修改器</AssemblyTitle>
+    <Product>Resp2FavEditor</Product>
+    <NeutralLanguage>zh-Hans</NeutralLanguage>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 注意：任务书写的 ..\..\src\SaveCodec\SaveCodec.csproj 是相对仓库根的写法；
+         本项目位于 src\FavEditor，正确的相对路径是 ..\SaveCodec\SaveCodec.csproj。 -->
+    <ProjectReference Include="..\SaveCodec\SaveCodec.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('..\..\data\characters.json')">
+    <None Include="..\..\data\characters.json" Link="data\characters.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
