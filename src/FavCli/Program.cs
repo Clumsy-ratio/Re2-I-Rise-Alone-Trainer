@@ -105,6 +105,50 @@ switch (cmd)
         break;
     }
 
+    case "props":
+    {
+        var all = new List<(string Key, int Val)>();
+        foreach (var k in new[] { "CurKey" }) { }
+        // 枚举当前槽所有 property_Property_*（排除好感度）
+        var docRoot = doc.Root;
+        var slotObj = System.Text.Json.Nodes.JsonNode.Parse(docRoot[slot + "_Data"].ToString());
+        var dataObj = slotObj["Data"] as System.Text.Json.Nodes.JsonObject;
+        if (dataObj is null) { Console.Error.WriteLine("槽里没有 Data"); return 3; }
+        foreach (var kv in dataObj)
+        {
+            if (!kv.Key.StartsWith("property_Property_", StringComparison.Ordinal)) continue;
+            if (kv.Key.EndsWith("Favorability", StringComparison.Ordinal)) continue;
+            if (int.TryParse(kv.Value?.ToString(), out var v)) all.Add((kv.Key, v));
+        }
+        foreach (var (k, v) in all.OrderBy(x => x.Key, StringComparer.Ordinal))
+            Console.WriteLine($"{k.Replace("property_Property_", ""),-36} {v}");
+        Console.WriteLine($"共 {all.Count} 项");
+        break;
+    }
+
+    case "getprop":
+    case "setprop":
+    {
+        if (rest.Count < 1) { Console.Error.WriteLine("用法: getprop <键> | setprop <键> <值>"); return 2; }
+        var key = rest[0].StartsWith("property_Property_", StringComparison.Ordinal) ? rest[0] : "property_Property_" + rest[0];
+        if (cmd == "getprop")
+        {
+            var v = doc.GetIntData(key);
+            Console.WriteLine(v.HasValue ? $"{key} = {v}" : $"{key} 不存在");
+            break;
+        }
+        if (rest.Count < 2 || !int.TryParse(rest[1], out var nv)) { Console.Error.WriteLine("用法: setprop <键> <数值>"); return 2; }
+        var old = doc.GetIntData(key);
+        var backup2 = SaveFileCodec.Backup(savePath);
+        doc.SetIntData(key, nv);
+        if (dry) { Console.WriteLine($"(--dry) {key}: {old} -> {nv}"); break; }
+        SaveFileCodec.Save(doc, savePath);
+        var check = SaveFileCodec.Load(savePath);
+        check.SelectSlot(slot);
+        Console.WriteLine($"{key}: {old} -> {check.GetIntData(key)}" + (check.GetIntData(key) == nv ? "  OK" : "  失败，备份=" + backup2));
+        break;
+    }
+
     case "dump":
     {
         var outPath = rest.Count > 0 ? rest[0] : "decrypted.json";

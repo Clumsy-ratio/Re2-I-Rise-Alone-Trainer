@@ -16,6 +16,15 @@ public sealed class FavEdit
     public override string ToString() => Code + "（" + SaveKey + "）：" + OldValue.ToString(CultureInfo.InvariantCulture) + " → " + NewValue.ToString(CultureInfo.InvariantCulture);
 }
 
+/// <summary>保存确认框里的一行（好感度 / 属性分组展示用）。</summary>
+public sealed class EditLine
+{
+    public FavEdit Edit { get; init; }
+    public string Group { get; init; }
+    public string Display { get; init; }
+    public bool IsNew { get; init; }
+}
+
 public sealed class EditBuildResult
 {
     public string SlotKey { get; init; }
@@ -33,6 +42,8 @@ public sealed class EditBuildResult
     public List<JsonDiffItem> RootDiffs { get; } = new List<JsonDiffItem>();
     /// <summary>不在允许范围内的差异（必须为空）。</summary>
     public List<JsonDiffItem> UnexpectedDiffs { get; } = new List<JsonDiffItem>();
+    /// <summary>目标键不在写盘白名单里的改动（必须为空）——白名单 = properties.json + 全部 *avorability。</summary>
+    public List<string> Disallowed { get; } = new List<string>();
 
     public string GuardMessage { get; set; }
 
@@ -71,7 +82,8 @@ public sealed class SaveOutcome
 /// </summary>
 public static class FavChangeEngine
 {
-    public static EditBuildResult BuildEditedJson(SaveDocument doc, string pristineRootJson, string slotKey, IEnumerable<FavEdit> edits)
+    /// <param name="keyAllowed">写盘白名单谓词：返回 false 的键一律拒绝（不写入、直接判失败）。传 null 表示不做键白名单检查。</param>
+    public static EditBuildResult BuildEditedJson(SaveDocument doc, string pristineRootJson, string slotKey, IEnumerable<FavEdit> edits, Func<string, bool> keyAllowed = null)
     {
         if (doc == null) throw new ArgumentNullException(nameof(doc));
         if (string.IsNullOrEmpty(pristineRootJson)) throw new ArgumentException("原始存档 JSON 为空");
@@ -93,6 +105,12 @@ public static class FavChangeEngine
             {
                 if (e == null) continue;
                 if (string.IsNullOrEmpty(e.SaveKey)) { result.Skipped.Add("（空键）" + e.Code); continue; }
+
+                if (keyAllowed != null && !keyAllowed(e.SaveKey))
+                {
+                    result.Disallowed.Add(e.Code + "：" + e.SaveKey);
+                    continue;
+                }
 
                 string curText;
                 int? oldParsed = null;
@@ -140,9 +158,23 @@ public static class FavChangeEngine
         foreach (var d in result.RootDiffs)
             if (!string.Equals(d.Path, allowedRootPath, StringComparison.Ordinal)) result.UnexpectedDiffs.Add(d);
 
+        if (result.Disallowed.Count > 0)
+        {
+            var sbBad = new StringBuilder();
+            int shown = 0;
+            foreach (var d in result.Disallowed)
+            {
+                if (shown++ >= 5) { sbBad.Append("…"); break; }
+                if (sbBad.Length > 0) sbBad.Append("；");
+                sbBad.Append(d);
+            }
+            result.GuardMessage = "拒绝写入：下列键不在允许改动的白名单里（白名单 = properties.json 的属性键 + 全部好感度键）：" + sbBad;
+            return result;
+        }
+
         if (result.UnexpectedDiffs.Count > 0)
         {
-            result.GuardMessage = "拒绝写入：检测到 " + result.UnexpectedDiffs.Count.ToString(CultureInfo.InvariantCulture) + " 处非好感度字段的差异。";
+            result.GuardMessage = "拒绝写入：检测到 " + result.UnexpectedDiffs.Count.ToString(CultureInfo.InvariantCulture) + " 处非允许范围内的差异。";
             return result;
         }
 
@@ -370,16 +402,19 @@ public static class FavChangeEngine
                 throw new InvalidDataException("写回后重新读取，发现 " + rootDiff.Count.ToString(CultureInfo.InvariantCulture) + " 处与预期不一致：" + DescribeDiffs(rootDiff));
 
             verify.SelectSlot(session.SlotKey);
-            var afterFav = verify.GetFavorabilities();
-            var expected = new Dictionary<string, int>(session.FavBefore, StringComparer.Ordinal);
+
+            // 校验基线包含“好感度 + 属性”，比只看好感度更严：除用户改动项外任何数值差异都算失败
+            var baseline = session.PropertyBefore.Count > 0 ? session.PropertyBefore : session.FavBefore;
+            var afterData = SaveSession.ReadNumericData(SaveSession.GetSlotRoot(verify, session.SlotKey));
+            var expected = new Dictionary<string, int>(baseline, StringComparer.Ordinal);
             foreach (var a in plan.Applied) expected[a.SaveKey] = a.NewValue;
 
-            var mismatch = DiffFavorabilities(expected, afterFav);
+            var mismatch = DiffFavorabilities(expected, afterData);
             if (mismatch.Count > 0)
-                throw new InvalidDataException("写回后的好感度与预期不一致：" + string.Join("；", mismatch.ToArray()));
+                throw new InvalidDataException("写回后的数值与预期不一致：" + string.Join("；", mismatch.ToArray()));
 
             outcome.Ok = true;
-            outcome.Notes.Add("写后校验通过：重新解密读取，好感度与预期完全一致，其它字段没有任何差异。");
+            outcome.Notes.Add("写后校验通过：重新解密读取，好感度与属性数值与预期完全一致，其它字段没有任何差异。");
         }
         catch (Exception ex)
         {

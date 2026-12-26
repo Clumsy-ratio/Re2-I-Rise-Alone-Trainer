@@ -40,6 +40,11 @@ internal static class SelfTest
         Add("errtext", "异常提示文案", TestErrorText);
         Add("gameproc", "游戏进程检测", TestGameProcess);
         Add("backup", "备份目录定位", TestBackup);
+        Add("props", "properties.json 解析", TestProperties);
+        Add("policy", "写盘白名单（属性放行 / 其它键拦截）", TestPolicy);
+        Add("propdiscover", "属性项识别（合成存档）", TestPropertyDiscover);
+        Add("propbuild", "属性改动构建与守卫（合成存档）", TestPropertyBuild);
+        Add("memedit", "MemEdit 程序集可加载 / 离线安全", TestMemEdit);
 
         string testSave = FindTestSave();
         if (string.IsNullOrEmpty(testSave))
@@ -51,6 +56,7 @@ internal static class SelfTest
         {
             Add("slots", "多槽识别与切换（真实副本）", () => TestSlots(testSave));
             Add("e2e", "真实存档副本端到端（读→改→写→校验→还原）", () => TestEndToEnd(testSave));
+            Add("e2eprop", "真实存档副本端到端（属性写盘）", () => TestEndToEndProperty(testSave));
 
             CleanupWorkCopy();
         }
@@ -307,6 +313,153 @@ internal static class SelfTest
         return "备份目录约定 " + dir + "；无备份时返回 null";
     }
 
+    private static string TestProperties()
+    {
+        PropertyCatalog.Reload(true);
+        var all = PropertyCatalog.All;
+        Ass(all.Count > 0, "properties.json 没有解析出任何属性");
+        Ass(PropertyCatalog.LoadedPath != null, "没有找到 properties.json：" + (PropertyCatalog.LastError ?? ""));
+
+        var money = PropertyCatalog.Find("Money");
+        Ass(money != null, "缺口 Money 属性");
+        Ass(money.DisplayName == "金钱", "Money 的中文名应为「金钱」，实际 " + money.DisplayName);
+        Ass(money.Group != null && money.Group.Length > 0, "Money 没有分组");
+        Ass(money.Min.HasValue && money.Max.HasValue, "Money 缺少范围");
+
+        int withGroup = 0;
+        var groups = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var p in all)
+        {
+            if (!string.IsNullOrWhiteSpace(p.Group)) { withGroup++; groups.Add(p.Group); }
+        }
+        Ass(withGroup == all.Count, "有条目缺少 group");
+        return "来源 " + PropertyCatalog.LoadedPath + "；" + all.Count + " 项 / " + groups.Count + " 个分组；Money=金钱，范围 " + money.RangeText;
+    }
+
+    private static string TestPolicy()
+    {
+        PropertyCatalog.Reload(true);
+
+        Ass(PropertyCatalog.IsWritableDataKey("property_Property_Money"), "属性键 Money 应允许写入");
+        Ass(PropertyCatalog.IsWritableDataKey("property_Property_Stamina"), "属性键 Stamina 应允许写入");
+        Ass(PropertyCatalog.IsWritableDataKey("property_Property_BZPFavorability"), "好感度键应允许写入");
+        Ass(PropertyCatalog.IsWritableDataKey("property_Property_LXYavorability"), "LXYavorability 这种少 F 的好感度键也应允许写入");
+
+        Ass(!PropertyCatalog.IsWritableDataKey("property_Property_NotInCatalog"), "未收录的 property_Property_* 不应允许写入");
+        Ass(!PropertyCatalog.IsWritableDataKey("property_Value_Money"), "property_Value_* 不应允许写入");
+        Ass(!PropertyCatalog.IsWritableDataKey("property_Event_x"), "property_Event_* 不应允许写入");
+        Ass(!PropertyCatalog.IsWritableDataKey("Chat_LinXiaoYu"), "Chat_* 不应允许写入");
+        Ass(!PropertyCatalog.IsWritableDataKey("Round"), "结构键 Round 不应允许写入");
+        Ass(!PropertyCatalog.IsWritableDataKey("CurKey"), "顶层键 CurKey 不应允许写入");
+        Ass(!PropertyCatalog.IsWritableDataKey(null) && !PropertyCatalog.IsWritableDataKey(""), "空键不应允许写入");
+
+        return "放行：属性键 + 全部 *avorability；拦截：未收录属性 / property_Value_ / property_Event_ / Chat_ / 结构键";
+    }
+
+    private static string TestPropertyDiscover()
+    {
+        PropertyCatalog.Reload(true);
+        string rootJson = BuildSyntheticRootWithProperties();
+        var doc = SaveDocument.FromJson(rootJson);
+        var slotRoot = ParseSlotRoot(doc.Root, "slot-a");
+        var slots = PropertySlot.Discover(slotRoot);
+
+        var keys = new List<string>();
+        foreach (var s in slots) keys.Add(s.Key);
+
+        Ass(keys.Contains("Money"), "应识别出 Money");
+        Ass(keys.Contains("Stamina"), "应识别出 Stamina");
+        Ass(!keys.Any(k => k.IndexOf("Favorability", StringComparison.OrdinalIgnoreCase) >= 0), "属性页不应包含好感度键");
+        Ass(!keys.Contains("property_Value_Money"), "不应把 property_Value_* 当成属性");
+        Ass(keys.Count == 2, "应正好识别 2 个属性，实际 " + keys.Count + "（" + string.Join(",", keys.ToArray()) + "）");
+
+        string detail = "";
+        foreach (var s in slots) detail += s.Key + "=" + s.CurrentText + "(" + s.DisplayName + ") ";
+        return detail.Trim();
+    }
+
+    private static string TestPropertyBuild()
+    {
+        PropertyCatalog.Reload(true);
+        string rootJson = BuildSyntheticRootWithProperties();
+        var doc = SaveDocument.FromJson(rootJson);
+
+        var edits = new List<FavEdit>();
+        edits.Add(new FavEdit { Code = "金钱", SaveKey = "property_Property_Money", OldValue = 100, NewValue = 987654 });
+
+        var plan = FavChangeEngine.BuildEditedJson(doc, rootJson, "slot-a", edits, PropertyCatalog.IsWritableDataKey);
+        Ass(plan.GuardOk, "合法属性改动被拦截：" + plan.GuardMessage);
+        Ass(plan.Applied.Count == 1, "应有 1 处改动，实际 " + plan.Applied.Count);
+        Ass(plan.SlotDiffs.Count == 1, "槽内差异应为 1，实际 " + plan.SlotDiffs.Count);
+        Ass(plan.RootDiffs.Count == 1, "根对象差异应为 1，实际 " + plan.RootDiffs.Count);
+
+        var after = SaveDocument.FromJson(plan.NewRootJson);
+        var slot = ParseSlotRoot(after.Root, "slot-a");
+        var data = slot["Data"] as JsonObject;
+        Ass(data != null, "改后 Data 丢失");
+        Ass(data["property_Property_Money"].ToString() == "987654", "Money 未写入 987654");
+        Ass(data["property_Property_Stamina"].ToString() == "7", "Stamina 被意外改动");
+        Ass(data["property_Value_Money"].ToString() == "1", "property_Value_Money 被意外改动");
+        Ass(data["property_Property_MMFavorability"].ToString() == "5", "好感度被意外改动");
+
+        // 白名单外键：引擎必须直接拒写
+        var doc2 = SaveDocument.FromJson(rootJson);
+        var bad = new List<FavEdit>();
+        bad.Add(new FavEdit { Code = "偷改", SaveKey = "property_Value_Money", OldValue = 1, NewValue = 999 });
+        var plan2 = FavChangeEngine.BuildEditedJson(doc2, rootJson, "slot-a", bad, PropertyCatalog.IsWritableDataKey);
+        Ass(!plan2.GuardOk, "白名单外的 property_Value_* 竟然被放行");
+        Ass(plan2.Disallowed.Count == 1, "应记录 1 条白名单外改动，实际 " + plan2.Disallowed.Count);
+        Ass(plan2.Applied.Count == 0, "白名单外的改动不应产生写入");
+
+        // 结构键也不能动
+        var doc3 = SaveDocument.FromJson(rootJson);
+        var bad2 = new List<FavEdit>();
+        bad2.Add(new FavEdit { Code = "偷改结构", SaveKey = "Round", OldValue = 7, NewValue = 1 });
+        var plan3 = FavChangeEngine.BuildEditedJson(doc3, rootJson, "slot-a", bad2, PropertyCatalog.IsWritableDataKey);
+        Ass(!plan3.GuardOk, "结构键 Round 竟然被放行");
+
+        // 守卫仍要抓到“旁路偷偷改”的非白名单差异
+        var tampered = SaveDocument.FromJson(plan.NewRootJson);
+        var tslot = ParseSlotRoot(tampered.Root, "slot-a");
+        var tdata = tslot["Data"] as JsonObject;
+        Ass(tdata != null, "篡改测试找不到 Data");
+        tdata["property_Event_x"] = "999";
+        tampered.Root["slot-a_Data"] = tslot.ToJsonString();
+        var keys = new List<string>();
+        foreach (var a in plan.Applied) keys.Add(a.SaveKey);
+        var unexpected = FavChangeEngine.UnexpectedDiffs(rootJson, tampered.Root.ToJsonString(), keys);
+        Ass(unexpected.Count >= 1, "守卫没有发现被偷偷加进去的 property_Event_x");
+
+        return "Money 100→987654 放行；property_Value_Money / 结构键 Round 全部拒写；旁路 property_Event_x 被守卫抓到";
+    }
+
+    private static string TestMemEdit()
+    {
+        var t = typeof(MemEdit.GameProcess);
+        Ass(t.Assembly.GetName().Name == "MemEdit", "MemEdit 程序集名不对：" + t.Assembly.GetName().Name);
+        Ass(typeof(MemEdit.LiveSave) != null, "找不到 MemEdit.LiveSave");
+
+        bool running = false;
+        try { running = MemEdit.GameProcess.IsRunning(); } catch (Exception ex) { throw new InvalidOperationException("IsRunning 抛异常：" + ex.Message); }
+
+        if (!running)
+        {
+            try
+            {
+                using (var p = MemEdit.GameProcess.Attach()) { }
+                throw new InvalidOperationException("游戏没在运行时 Attach 竟然成功了");
+            }
+            catch (InvalidOperationException ex)
+            {
+                if (ex.Message.IndexOf("游戏没有在运行", StringComparison.Ordinal) < 0)
+                    throw new InvalidOperationException("Attach 的提示不友好：" + ex.Message);
+            }
+            return "MemEdit 程序集加载正常；游戏未运行，IsRunning=false 且 Attach 给出中文提示（离线也能跑自检）";
+        }
+
+        return "MemEdit 程序集加载正常；当前游戏在运行，跳过 Attach 失败分支";
+    }
+
     private static string TestSlots(string testSave)
     {
         string workPath = PrepareWorkCopy(testSave);
@@ -436,6 +589,73 @@ internal static class SelfTest
              + "；备份 " + Path.GetFileName(outcome.BackupPath) + "；写后重新解密校验通过、其它槽与顶层字段零差异、备份还原可用";
     }
 
+    /// <summary>属性写盘端到端：挑一个有值的属性，改 +1，写盘、重新解密校验、还原备份。</summary>
+    private static string TestEndToEndProperty(string testSave)
+    {
+        string workPath = PrepareWorkCopy(testSave);
+        var initial = SaveSession.Load(workPath);
+
+        string bestSlot = null;
+        int bestCount = -1;
+        foreach (var sc in initial.Slots)
+        {
+            var probe = SaveSession.Load(workPath, sc.Key);
+            var props = PropertySlot.Discover(SaveSession.GetSlotRoot(probe.Doc, probe.SlotKey));
+            int n = 0;
+            foreach (var p in props) if (p.Current.HasValue) n++;
+            if (n > bestCount) { bestCount = n; bestSlot = sc.Key; }
+        }
+        if (bestCount <= 0)
+            return "该存档副本里没有可用的非好感度属性键，跳过属性端到端（不算失败）";
+
+        var session = SaveSession.Load(workPath, bestSlot);
+        var slots = PropertySlot.Discover(SaveSession.GetSlotRoot(session.Doc, session.SlotKey));
+
+        PropertySlot target = null;
+        foreach (var p in slots)
+        {
+            if (!p.Current.HasValue) continue;
+            int candidate = p.Current.Value + 1;
+            if (p.RangeOk(candidate)) { target = p; break; }
+        }
+        Ass(target != null, "找不到落在允许范围内的属性可测");
+
+        int newValue = target.Current.Value + 1;
+        var edit = new FavEdit { Code = target.DisplayName, SaveKey = target.FullKey, OldValue = target.Current.Value, NewValue = newValue };
+        var plan = session.Build(new[] { edit }, PropertyCatalog.IsWritableDataKey);
+        Ass(plan.GuardOk, "属性守卫拒绝：" + plan.GuardMessage);
+        Ass(plan.Applied.Count == 1, "属性改动数应为 1，实际 " + plan.Applied.Count);
+
+        var outcome = FavChangeEngine.ExecuteSave(session, plan);
+        Ass(outcome.Ok, "属性写盘失败：" + outcome.ErrorText);
+
+        var after = SaveSession.Load(workPath, bestSlot);
+        int got;
+        Ass(after.PropertyBefore.TryGetValue(target.FullKey, out got), "写后属性键消失：" + target.FullKey);
+        Ass(got == newValue, "写后属性值不对：期望 " + newValue + "，实际 " + got);
+
+        foreach (var kv in session.PropertyBefore)
+        {
+            if (string.Equals(kv.Key, target.FullKey, StringComparison.Ordinal)) continue;
+            int other;
+            Ass(after.PropertyBefore.TryGetValue(kv.Key, out other), "写后丢了键 " + kv.Key);
+            Ass(other == kv.Value, "写后键 " + kv.Key + " 被改动：" + kv.Value + " → " + other);
+        }
+
+        string beforeSlot = SaveDocument.FromJson(session.OriginalFileJson).Root[bestSlot + "_Data"].ToString();
+        string afterSlot = SaveDocument.FromJson(SaveCrypto.Decrypt(File.ReadAllBytes(workPath))).Root[bestSlot + "_Data"].ToString();
+        var diff = JsonDiff.CompareJson(beforeSlot, afterSlot);
+        Ass(diff.Count == 1, "槽内差异应为 1，实际 " + diff.Count);
+        Ass(diff[0].Path == "Data/" + target.FullKey, "槽内差异路径不对：" + diff[0].Path);
+
+        string latest = FavChangeEngine.FindLatestBackup(workPath);
+        Ass(!string.IsNullOrEmpty(latest), "找不到属性写盘的备份");
+        Ass(FavChangeEngine.TryRestore(latest, workPath, new SaveOutcome()), "还原备份失败");
+
+        return "槽 " + bestSlot + "；" + target.DisplayName + "（" + target.FullKey + "）：" + target.Current.Value + " → " + newValue
+             + "；重新解密校验通过、同槽其它键零差异、备份可还原";
+    }
+
     // ---------------- 工具 ----------------
 
     private static void Add(string id, string name, Func<string> body)
@@ -537,6 +757,31 @@ internal static class SelfTest
         root["_saveKeyStr"] = "[\"slot-a\",\"slot-b\"]";
         root["slot-a_Data"] = savedData.ToJsonString();
         root["slot-b_Data"] = slotB.ToJsonString();
+        return root.ToJsonString();
+    }
+
+    /// <summary>带属性的合成存档：好感度 + 属性 + 陷阱键（property_Value_ / 结构键）。</summary>
+    private static string BuildSyntheticRootWithProperties()
+    {
+        var data = new JsonObject();
+        data["property_Property_Money"] = "100";
+        data["property_Property_Stamina"] = "7";
+        data["property_Value_Money"] = "1";
+        data["property_Event_x"] = "0";
+        data["Chat_LinXiaoYu"] = "1";
+        data["property_Property_MMFavorability"] = "5";
+
+        var savedData = new JsonObject();
+        savedData["Time"] = 123L;
+        savedData["Key"] = "synthetic-prop";
+        savedData["Round"] = 7;
+        savedData["SavedName"] = "自检属性存档";
+        savedData["Data"] = data;
+
+        var root = new JsonObject();
+        root["CurKey"] = "slot-a";
+        root["_saveKeyStr"] = "[\"slot-a\"]";
+        root["slot-a_Data"] = savedData.ToJsonString();
         return root.ToJsonString();
     }
 

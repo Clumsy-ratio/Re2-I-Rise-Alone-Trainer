@@ -83,11 +83,41 @@ Data["property_Property_<角色代号>Favorability"] = "整数文本"
 
 以及 `FrameWork.RoleLoveData.RoleData` 的 10 个字段：`XiaoFuPo / GonShiLaoBan / BaoZhuPo / XiXueGui / MeiMei / LiQinTon / LinXiaoYu / ZhiWuNian / MiShu / JiuBaLaoBan`。
 
+
+## 两种修改模式
+
+### 1) 离线（改存档）
+
+退出游戏后运行 `Resp2FavEditor.exe`，选存档槽 → 改值 → 保存。适合一次性大改。
+
+### 2) 实时（改内存，游戏不用退）
+
+游戏运行中打开程序 →「实时」页 →「连接游戏」。程序会扫描游戏进程内存，直接定位 `SavedData.Data` 里那份属性字典并改值。
+
+原理（不依赖硬编码指针，抗更新）：
+
+1. 扫内存找 UTF-16 的 `property_` 字符串对象（IL2CPP 托管字符串布局：`klass@0x0 / monitor@0x8 / length@0x10 / chars@0x14`），并用 `klass->name == "String"` 校验；
+2. 全内存找指向这些字符串的 8 字节指针 —— 命中的就是 `Dictionary<string,string>` 的 `Entry.key`（Entry 步长 0x18：`hashCode/next/key@0x8/value@0x10`）；
+3. `entry+0x10` 读出值指针，按托管字符串解析成整数；
+4. 写值：位数不变或变短时原地改 `length` + 字符；变长时在目标进程 `VirtualAllocEx` 申请一页，伪造一个托管字符串（复制原 `klass` 指针）并替换 `value` 指针。
+
+冒烟验证：`dotnet run --project src/MemEditSelfTest` —— 会起一个伪造 IL2CPP 内存布局的子进程，让扫描器真实跑一遍（读、等长写、变短写、变长写、负数、不存在键），15 项全绿才算通过。
+
+已知限制：
+
+- 必须已经进游戏并读到档（主菜单没有属性数据，扫描会提示「先读档」）；
+- 游戏更新后属性枚举名不变就仍然可用；如果哪天改了键名规则，需要改 `MemEdit/LiveSave.cs` 的前缀常量；
+- 实时改动只在内存里，游戏内正常存档后才会落盘；
+- 若打开进程失败（err=5），用管理员身份运行。
+
 ## 目录
 
 - `src/SaveCodec` — 存档加解密与读写库（核心）
 - `src/FavEditor` — WinForms 图形修改器（主交付物）
-- `src/FavCli` — 命令行工具（批量/自动化）
+- `src/FavCli` — 命令行工具（存档：好感度 + 属性）
+- `src/MemEdit` — 实时内存读写引擎（扫描 + 读写属性）
+- `src/MemCli` — 命令行工具（实时内存）
+- `src/MemEditSelfTest` — 内存引擎模拟自测
 - `src/SelfTest` — 编解码自检（字节级往返校验）
 - `src/DisAsm` — 逆向时使用的 Iced 反汇编器
 - `data/characters.json` — 角色代号 → 中文名映射

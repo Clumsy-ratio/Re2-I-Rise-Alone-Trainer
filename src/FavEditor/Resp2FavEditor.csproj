@@ -3,20 +3,24 @@
   <PropertyGroup>
     <TargetFramework>net8.0-windows</TargetFramework>
     <OutputType>WinExe</OutputType>
+    <!-- 必须 x64：MemEdit 是 x64 进程读写游戏内存 -->
+    <PlatformTarget>x64</PlatformTarget>
     <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>Resp2FavEditor</AssemblyName>
     <RootNamespace>Resp2FavEditor</RootNamespace>
     <Nullable>disable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
-    <AssemblyTitle>重生2：我独自逆袭 — 好感度修改器</AssemblyTitle>
+    <Version>1.1.0</Version>
+    <FileVersion>1.1.0.0</FileVersion>
+    <AssemblyTitle>重生2：我独自逆袭 — 好感度/属性/实时修改器</AssemblyTitle>
     <Product>Resp2FavEditor</Product>
     <NeutralLanguage>zh-Hans</NeutralLanguage>
     <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
     <DebugType>none</DebugType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- MemEdit 的 dll 路径（默认用 DLL 引用，见下方说明） -->
+    <MemEditDll>$(MSBuildThisFileDirectory)..\MemEdit\bin\$(Configuration)\net8.0\MemEdit.dll</MemEditDll>
   </PropertyGroup>
 
   <ItemGroup>
@@ -25,8 +29,38 @@
     <ProjectReference Include="..\SaveCodec\SaveCodec.csproj" />
   </ItemGroup>
 
+  <!--
+    MemEdit 的引用方式：
+      * 默认（UseMemEditProject 未设置）：<Reference> + HintPath 直接引用已编译的 MemEdit.dll。
+        原因：本机沙箱禁止 MSBuild 子节点通信，任何“3 个项目以上的图”在并行 MSBuild 下
+        restore 的 project-path-walk 会静默失败（0 错误但“生成失败”），只有 -m:1 才能过。
+        用 DLL 引用把图压回 2 个项目，`dotnet build -c Release` 才能直接成功。
+      * 想改回 ProjectReference（例如在正常桌面环境 / CI）：
+        dotnet build -c Release -p:UseMemEditProject=true
+        需要该环境允许并行 MSBuild 子节点（或加 -m:1）。
+  -->
+  <ItemGroup Condition="'$(UseMemEditProject)' != 'true'">
+    <Reference Include="MemEdit">
+      <HintPath>$(MemEditDll)</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(UseMemEditProject)' == 'true'">
+    <ProjectReference Include="..\MemEdit\MemEdit.csproj" />
+  </ItemGroup>
+
+  <Target Name="CheckMemEditDll" BeforeTargets="ResolveAssemblyReferences" Condition="'$(UseMemEditProject)' != 'true'">
+    <Error Condition="!Exists('$(MemEditDll)')"
+           Text="找不到 $(MemEditDll)。请先构建 MemEdit：dotnet build &quot;$(MSBuildThisFileDirectory)..\MemEdit\MemEdit.csproj&quot; -c $(Configuration)" />
+  </Target>
+
   <ItemGroup Condition="Exists('..\..\data\characters.json')">
     <None Include="..\..\data\characters.json" Link="data\characters.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup Condition="Exists('..\..\data\properties.json')">
+    <None Include="..\..\data\properties.json" Link="data\properties.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

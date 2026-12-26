@@ -1,0 +1,310 @@
+{
+  "schema": 1,
+  "note": "property_Property_<key>。group 仅用于 UI 分组；未收录的属性会以原始枚举名显示。",
+  "items": [
+    {
+      "key": "Money",
+      "name": "金钱",
+      "group": "基础",
+      "min": 0,
+      "max": 2000000000,
+      "note": "游戏内货币，改太大注意别溢出显示"
+    },
+    {
+      "key": "Stamina",
+      "name": "体力（行动力）",
+      "group": "基础",
+      "min": 0,
+      "max": 999,
+      "note": "就是攻略里说的行动力，每天行动消耗；上限由 XinDonLiShangXian 决定"
+    },
+    {
+      "key": "XinDonLiShangXian",
+      "name": "体力上限（行动力上限）",
+      "group": "基础",
+      "min": 0,
+      "max": 999,
+      "note": "默认 10，买车/道具可提升"
+    },
+    {
+      "key": "XinDonLiHuiFu",
+      "name": "每日体力恢复",
+      "group": "基础",
+      "min": 0,
+      "max": 99,
+      "note": ""
+    },
+    {
+      "key": "Wisdom",
+      "name": "智慧",
+      "group": "属性",
+      "min": 0,
+      "max": 9999,
+      "note": ""
+    },
+    {
+      "key": "Charm",
+      "name": "魅力",
+      "group": "属性",
+      "min": 0,
+      "max": 9999,
+      "note": ""
+    },
+    {
+      "key": "Morality",
+      "name": "道德",
+      "group": "属性",
+      "min": -9999,
+      "max": 9999,
+      "note": "可为负数"
+    },
+    {
+      "key": "CapacityForLiquor",
+      "name": "酒量",
+      "group": "属性",
+      "min": 0,
+      "max": 9999,
+      "note": ""
+    },
+    {
+      "key": "Execution",
+      "name": "执行力",
+      "group": "属性",
+      "min": 0,
+      "max": 9999,
+      "note": ""
+    },
+    {
+      "key": "Pressure",
+      "name": "压力",
+      "group": "属性",
+      "min": 0,
+      "max": 9999,
+      "note": "接近上限会触发坏结局，别设太高"
+    },
+    {
+      "key": "YaLiShangXian",
+      "name": "压力上限",
+      "group": "属性",
+      "min": 0,
+      "max": 9999,
+      "note": ""
+    },
+    {
+      "key": "KPI",
+      "name": "业绩/KPI",
+      "group": "属性",
+      "min": 0,
+      "max": 999999,
+      "note": ""
+    },
+    {
+      "key": "JiNengDian",
+      "name": "技能点",
+      "group": "属性",
+      "min": 0,
+      "max": 999,
+      "note": "用来升级招式"
+    },
+    {
+      "key": "PlayerHp",
+      "name": "主角生命",
+      "group": "战斗",
+      "min": 0,
+      "max": 99999,
+      "note": ""
+    },
+    {
+      "key": "EnemyHpMax",
+      "name": "敌人生命上限",
+      "group": "战斗",
+      "min": 1,
+      "max": 99999,
+      "note": "调低敌人血量更容易打赢"
+    },
+    {
+      "key": "EnemyHp",
+      "name": "敌人当前生命",
+      "group": "战斗",
+      "min": 0,
+      "max": 99999,
+      "note": ""
+    },
+    {
+      "key": "ZhuHeQuan",
+      "name": "猪鹤拳",
+      "group": "战斗",
+      "min": 0,
+      "max": 99,
+      "note": ""
+    },
+    {
+      "key": "JunTiQuan",
+      "name": "军体拳",
+      "group": "战斗",
+      "min": 0,
+      "max": 99,
+      "note": ""
+    },
+    {
+      "key": "RuLaiShengZhang",
+      "name": "如来神掌",
+      "group": "战斗",
+      "min": 0,
+      "max": 99,
+      "note": ""
+    },
+    {
+      "key": "RuLaiShengZhangShouLian",
+      "name": "如来神掌熟练度",
+      "group": "战斗",
+      "min": 0,
+      "max": 9999,
+      "note": ""
+    },
+    {
+      "key": "MaLaoShiNuQi",
+      "name": "马老师怒气",
+      "group": "战斗",
+      "min": 0,
+      "max": 9999,
+      "note": ""
+    },
+    {
+      "key": "SiWaWangChengJinDu",
+      "name": "丝袜网完成度",
+      "group": "进度",
+      "min": 0,
+      "max": 9999,
+      "note": "彩蛋收集进度"
+    },
+    {
+      "key": "GonShiZhiMinDu",
+      "name": "公司知名度",
+      "group": "进度",
+      "min": 0,
+      "max": 9999,
+      "note": ""
+    },
+    {
+      "key": "GonShiZhiChang",
+      "name": "公司规模",
+      "group": "进度",
+      "min": 0,
+      "max": 9999,
+      "note": ""
+    },
+    {
+      "key": "BianLiDianGonZuoCiShu",
+      "name": "便利店工作次数",
+      "group": "进度",
+      "min": 0,
+      "max": 999,
+      "note": ""
+    },
+    {
+      "key": "PenZaiTiNeng",
+      "name": "盆栽体能",
+      "group": "盆栽",
+      "min": 0,
+      "max": 999,
+      "note": ""
+    },
+    {
+      "key": "PenZaiMeiLi",
+      "name": "盆栽魅力",
+      "group": "盆栽",
+      "min": 0,
+      "max": 999,
+      "note": ""
+    },
+    {
+      "key": "PenZaiZhiHui",
+      "name": "盆栽智慧",
+      "group": "盆栽",
+      "min": 0,
+      "max": 999,
+      "note": ""
+    },
+    {
+      "key": "PenZaiJiuLian",
+      "name": "盆栽酒量",
+      "group": "盆栽",
+      "min": 0,
+      "max": 999,
+      "note": ""
+    },
+    {
+      "key": "PenZaiYaLi",
+      "name": "盆栽压力",
+      "group": "盆栽",
+      "min": 0,
+      "max": 999,
+      "note": ""
+    },
+    {
+      "key": "MMTiLi",
+      "name": "妹妹体力",
+      "group": "妹妹",
+      "min": 0,
+      "max": 999,
+      "note": ""
+    },
+    {
+      "key": "MMZiLi",
+      "name": "妹妹自理",
+      "group": "妹妹",
+      "min": 0,
+      "max": 999,
+      "note": ""
+    },
+    {
+      "key": "MMZiXing",
+      "name": "妹妹自信",
+      "group": "妹妹",
+      "min": 0,
+      "max": 999,
+      "note": ""
+    },
+    {
+      "key": "MMXianHui",
+      "name": "妹妹贤惠",
+      "group": "妹妹",
+      "min": 0,
+      "max": 999,
+      "note": ""
+    },
+    {
+      "key": "MMHeiAn",
+      "name": "妹妹黑化",
+      "group": "妹妹",
+      "min": 0,
+      "max": 999,
+      "note": "过高可能走黑暗结局"
+    },
+    {
+      "key": "ZiDonXiZao",
+      "name": "自动洗澡",
+      "group": "杂项",
+      "min": 0,
+      "max": 999,
+      "note": ""
+    },
+    {
+      "key": "ZhouMu",
+      "name": "周目数",
+      "group": "杂项",
+      "min": 0,
+      "max": 99,
+      "note": "改这个可能影响成就，慎用"
+    },
+    {
+      "key": "VideoUnLock",
+      "name": "视频解锁标记",
+      "group": "杂项",
+      "min": 0,
+      "max": 1,
+      "note": ""
+    }
+  ]
+}

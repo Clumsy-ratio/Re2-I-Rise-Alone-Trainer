@@ -35,6 +35,8 @@ public sealed class SaveSession
     public List<SlotChoice> Slots { get; private set; } = new List<SlotChoice>();
     public List<FavSlot> FavSlots { get; private set; } = new List<FavSlot>();
     public Dictionary<string, int> FavBefore { get; private set; } = new Dictionary<string, int>(StringComparer.Ordinal);
+    /// <summary>当前槽里所有 property_Property_* 且可解析成整数的键（好感度 + 属性），写后校验用。</summary>
+    public Dictionary<string, int> PropertyBefore { get; private set; } = new Dictionary<string, int>(StringComparer.Ordinal);
     public List<string> Notes { get; private set; } = new List<string>();
     public DateTime LoadedAt { get; private set; }
     public string FileStamp { get; private set; }
@@ -99,6 +101,7 @@ public sealed class SaveSession
             Slots = slots,
             FavSlots = discovery.Slots,
             FavBefore = favBefore,
+            PropertyBefore = ReadNumericData(slotRoot),
             Notes = discovery.Notes,
             LoadedAt = DateTime.Now
         };
@@ -116,8 +119,33 @@ public sealed class SaveSession
         catch { return "(无法读取文件信息)"; }
     }
 
-    public EditBuildResult Build(IEnumerable<FavEdit> edits)
-        => FavChangeEngine.BuildEditedJson(Doc, OriginalFileJson, SlotKey, edits);
+    public EditBuildResult Build(IEnumerable<FavEdit> edits, Func<string, bool> keyAllowed = null)
+        => FavChangeEngine.BuildEditedJson(Doc, OriginalFileJson, SlotKey, edits, keyAllowed);
+
+    /// <summary>取某个槽的 SavedData 对象（只读解析）。</summary>
+    public static JsonObject GetSlotRoot(SaveDocument doc, string slotKey)
+    {
+        if (doc == null || string.IsNullOrEmpty(slotKey)) return null;
+        var node = doc.Root[slotKey + "_Data"];
+        if (node == null) return null;
+        try { return JsonNode.Parse(node.ToString()) as JsonObject; }
+        catch { return null; }
+    }
+
+    /// <summary>枚举槽里 property_Property_* 且值为整数的键（好感度 + 属性）。</summary>
+    public static Dictionary<string, int> ReadNumericData(JsonObject slotRoot)
+    {
+        var result = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (slotRoot == null) return result;
+        if (!(slotRoot["Data"] is JsonObject data)) return result;
+        foreach (var kv in data)
+        {
+            if (kv.Key == null || !kv.Key.StartsWith(PropertyCatalog.DataPrefix, StringComparison.Ordinal)) continue;
+            var value = FavorabilityCatalog.ReadIntValue(kv.Value);
+            if (value.HasValue) result[kv.Key] = value.Value;
+        }
+        return result;
+    }
 
     /// <summary>角色表变化后重新识别（只影响显示名，不改存档内容）。</summary>
     public void Rediscover()

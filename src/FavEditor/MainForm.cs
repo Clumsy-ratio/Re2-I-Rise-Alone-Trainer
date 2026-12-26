@@ -8,7 +8,7 @@ using SaveCodec;
 
 namespace Resp2FavEditor;
 
-public sealed class MainForm : Form
+public sealed partial class MainForm : Form
 {
     private const string AppTitle = "重生2：我独自逆袭 — 好感度修改器";
 
@@ -33,6 +33,7 @@ public sealed class MainForm : Form
     private readonly Label _lblGame = new Label();
     private readonly Label _lblCatalog = new Label();
     private readonly Label _lblFooter = new Label();
+    private readonly TabControl _tabs = new TabControl();
     private readonly BufferedDataGridView _grid = new BufferedDataGridView();
     private readonly NumericUpDown _numBatch = new NumericUpDown();
     private readonly Button _btnSave = new Button();
@@ -93,11 +94,82 @@ public sealed class MainForm : Form
         root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
         root.Controls.Add(BuildTopPanel(), 0, 0);
-        root.Controls.Add(BuildGridArea(), 0, 1);
+        root.Controls.Add(BuildMainTabs(), 0, 1);
         root.Controls.Add(BuildActionPanel(), 0, 2);
         root.Controls.Add(BuildFooter(), 0, 3);
 
         Controls.Add(root);
+    }
+
+    /// <summary>三个页签：好感度 / 属性（存档）/ 实时（内存）。</summary>
+    private Control BuildMainTabs()
+    {
+        _tabs.Dock = DockStyle.Fill;
+        _tabs.Margin = new Padding(0, 2, 0, 2);
+
+        var favPage = new TabPage("好感度（存档）") { BackColor = SystemColors.Window, Padding = new Padding(6) };
+        var favLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2 };
+        favLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+        favLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        favLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+        favLayout.Controls.Add(BuildFavToolbar(), 0, 0);
+        favLayout.Controls.Add(BuildGridArea(), 0, 1);
+        favPage.Controls.Add(favLayout);
+
+        _tabs.TabPages.Add(favPage);
+        _tabs.TabPages.Add(BuildPropertyPage());
+        _tabs.TabPages.Add(BuildLivePage());
+        return _tabs;
+    }
+
+    /// <summary>好感度页的工具条（批量、勾选、旧键别名开关）。</summary>
+    private Control BuildFavToolbar()
+    {
+        var bar = new FlowLayoutPanel
+        {
+            Dock = DockStyle.Fill,
+            AutoSize = true,
+            AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            FlowDirection = FlowDirection.LeftToRight,
+            WrapContents = true,
+            Margin = new Padding(0, 0, 0, 2)
+        };
+
+        var lblBatch = MakeLabel("批量设为：");
+        lblBatch.Margin = new Padding(3, 9, 2, 3);
+
+        _numBatch.Minimum = FavValue.Min;
+        _numBatch.Maximum = FavValue.Max;
+        _numBatch.Value = 100;
+        _numBatch.Width = 76;
+        _numBatch.Margin = new Padding(2, 6, 6, 4);
+
+        InitButton(_btnBatchChecked, "应用到勾选行", BatchChecked_Click);
+        InitButton(_btnBatchAll, "应用到全部行", BatchAll_Click);
+        InitButton(_btnResetNew, "重置新值为当前值", ResetNew_Click);
+        InitButton(_btnCheckAll, "全选", CheckAll_Click);
+        InitButton(_btnUncheckAll, "全不选", UncheckAll_Click);
+
+        _chkShowLegacy.Text = "显示旧键别名（不建议改）";
+        _chkShowLegacy.AutoSize = true;
+        _chkShowLegacy.Margin = new Padding(10, 8, 3, 4);
+        _chkShowLegacy.CheckedChanged += ShowLegacy_CheckedChanged;
+
+        bar.Controls.Add(lblBatch);
+        bar.Controls.Add(_numBatch);
+        bar.Controls.Add(_btnBatchChecked);
+        bar.Controls.Add(_btnBatchAll);
+        bar.Controls.Add(_btnResetNew);
+        bar.Controls.Add(_btnCheckAll);
+        bar.Controls.Add(_btnUncheckAll);
+        bar.Controls.Add(_chkShowLegacy);
+
+        var t = new ToolTip();
+        t.SetToolTip(_numBatch, "允许范围 " + FavValue.RangeText);
+        t.SetToolTip(_btnBatchChecked, "只填充打了勾的行");
+        t.SetToolTip(_btnBatchAll, "填充所有角色行（无记录的角色会新增键）");
+        t.SetToolTip(_chkShowLegacy, "legacy-alias 是旧键别名，游戏读档会自动并到新键；两个都改容易自相矛盾，所以默认隐藏");
+        return bar;
     }
 
     private Control BuildTopPanel()
@@ -255,53 +327,16 @@ public sealed class MainForm : Form
         InitButton(_btnViewLog, "查看日志", ViewLog_Click);
         InitButton(_btnOpenLogDir, "打开日志目录", OpenLogDir_Click);
 
-        var sep2 = MakeLabel("");
-        sep2.AutoSize = false;
-        sep2.Width = 14;
-
-        var lblBatch = MakeLabel("批量设为：");
-        lblBatch.Margin = new Padding(3, 9, 2, 3);
-
-        _numBatch.Minimum = FavValue.Min;
-        _numBatch.Maximum = FavValue.Max;
-        _numBatch.Value = 100;
-        _numBatch.Width = 76;
-        _numBatch.Margin = new Padding(2, 6, 6, 4);
-
-        InitButton(_btnBatchChecked, "应用到勾选行", BatchChecked_Click);
-        InitButton(_btnBatchAll, "应用到全部行", BatchAll_Click);
-        InitButton(_btnResetNew, "重置新值为当前值", ResetNew_Click);
-        InitButton(_btnCheckAll, "全选", CheckAll_Click);
-        InitButton(_btnUncheckAll, "全不选", UncheckAll_Click);
-
-        _chkShowLegacy.Text = "显示旧键别名（不建议改）";
-        _chkShowLegacy.AutoSize = true;
-        _chkShowLegacy.Margin = new Padding(10, 8, 3, 4);
-        _chkShowLegacy.CheckedChanged += ShowLegacy_CheckedChanged;
-
         panel.Controls.Add(_btnSave);
         panel.Controls.Add(_btnRestore);
         panel.Controls.Add(_btnExport);
         panel.Controls.Add(sep1);
         panel.Controls.Add(_btnViewLog);
         panel.Controls.Add(_btnOpenLogDir);
-        panel.Controls.Add(sep2);
-        panel.Controls.Add(lblBatch);
-        panel.Controls.Add(_numBatch);
-        panel.Controls.Add(_btnBatchChecked);
-        panel.Controls.Add(_btnBatchAll);
-        panel.Controls.Add(_btnResetNew);
-        panel.Controls.Add(_btnCheckAll);
-        panel.Controls.Add(_btnUncheckAll);
-        panel.Controls.Add(_chkShowLegacy);
 
         var t = new ToolTip();
-        t.SetToolTip(_btnSave, "先自动备份，再做“只改好感度键”的安全校验；游戏运行期间禁用");
-        t.SetToolTip(_numBatch, "允许范围 " + FavValue.RangeText);
-        t.SetToolTip(_btnBatchChecked, "只填充打了勾的行");
-        t.SetToolTip(_btnBatchAll, "填充所有角色行（无记录的角色会新增键）");
+        t.SetToolTip(_btnSave, "先自动备份，再做白名单校验（只允许改好感度键与 properties.json 里的属性键）；游戏运行期间禁用");
         t.SetToolTip(_btnRestore, "用存档同级 FavEditorBackup 目录里最近一份备份覆盖存档");
-        t.SetToolTip(_chkShowLegacy, "legacy-alias 是旧键别名，游戏读档会自动并到新键；两个都改容易自相矛盾，所以默认隐藏");
         return panel;
     }
 
@@ -336,7 +371,9 @@ public sealed class MainForm : Form
     {
         AppLog.Info("主窗口已打开，标题：" + AppTitle);
         try { CharacterCatalog.Reload(true); } catch (Exception ex) { AppLog.Warn("角色表加载失败：" + ex.Message); }
+        try { PropertyCatalog.Reload(true); } catch (Exception ex) { AppLog.Warn("属性表加载失败：" + ex.Message); }
         UpdateCatalogLabel();
+        if (_session == null) RebuildPropertyGrid(false);
         RefreshGameState();
 
         string path = initialPath;
@@ -368,7 +405,7 @@ public sealed class MainForm : Form
     {
         try
         {
-            int pending = CountPendingChanges();
+            int pending = CountPendingChanges() + CountPendingPropertyChanges();
             if (pending > 0)
             {
                 var r = MessageBox.Show(this,
@@ -386,6 +423,9 @@ public sealed class MainForm : Form
         {
             AppLog.Warn("关闭窗口时的检查出错：" + ex.Message);
         }
+
+        try { DisconnectLive("窗口关闭"); } catch { }
+        try { _liveTimer.Stop(); } catch { }
     }
 
     // ---------------- 载入/绑定 ----------------
@@ -446,6 +486,7 @@ public sealed class MainForm : Form
         }
 
         RebuildGrid(false);
+        RebuildPropertyGrid(false);
         UpdateCatalogLabel();
 
         var sb = new StringBuilder();
@@ -898,6 +939,34 @@ public sealed class MainForm : Form
         return n;
     }
 
+    /// <summary>把好感度页与属性页的改动合成一份列表（同一份存档、一次写盘）。</summary>
+    private List<EditLine> CollectAllEdits(out List<string> problems)
+    {
+        problems = new List<string>();
+        var all = new List<EditLine>();
+
+        List<string> p1;
+        List<FavSlot> changed;
+        var favEdits = CollectEdits(out p1, out changed);
+        for (int i = 0; i < favEdits.Count; i++)
+        {
+            all.Add(new EditLine
+            {
+                Edit = favEdits[i],
+                Group = "好感度",
+                Display = changed[i] == null ? favEdits[i].Code : changed[i].DisplayName
+            });
+        }
+        problems.AddRange(p1);
+
+        List<string> p2;
+        var propLines = CollectPropertyEdits(out p2);
+        all.AddRange(propLines);
+        problems.AddRange(p2);
+
+        return all;
+    }
+
     private void Save_Click(object sender, EventArgs e)
     {
         if (_busy) return;
@@ -916,8 +985,7 @@ public sealed class MainForm : Form
         }
 
         List<string> problems;
-        List<FavSlot> changed;
-        var edits = CollectEdits(out problems, out changed);
+        var lines = CollectAllEdits(out problems);
 
         if (problems.Count > 0)
         {
@@ -929,30 +997,52 @@ public sealed class MainForm : Form
             return;
         }
 
-        if (edits.Count == 0)
+        if (lines.Count == 0)
         {
             Info("没有需要写入的改动。");
             SetFooter("没有需要写入的改动。");
             return;
         }
 
+        var edits = new List<FavEdit>();
+        int favCount = 0, propCount = 0;
+        foreach (var l in lines)
+        {
+            edits.Add(l.Edit);
+            if (l.Group == "属性") propCount++; else favCount++;
+        }
+
         var sb = new StringBuilder();
-        sb.Append("确认把下列 ").Append(edits.Count).Append(" 处好感度写入存档？").Append(Environment.NewLine).Append(Environment.NewLine);
+        sb.Append("确认把下列 ").Append(lines.Count).Append(" 处改动写入存档？")
+          .Append("（好感度 ").Append(favCount).Append(" 处，属性 ").Append(propCount).Append(" 处）")
+          .Append(Environment.NewLine).Append(Environment.NewLine);
         sb.Append("存档槽：").Append(_session.SlotDisplayName).Append(Environment.NewLine);
         sb.Append("文  件：").Append(_session.DatPath).Append(Environment.NewLine).Append(Environment.NewLine);
-        for (int i = 0; i < edits.Count; i++)
+
+        int shown = 0;
+        foreach (var grp in new[] { "好感度", "属性" })
         {
-            if (i >= 15)
+            bool any = false;
+            foreach (var l in lines) { if (l.Group == grp) { any = true; break; } }
+            if (!any) continue;
+            sb.Append("【").Append(grp).Append("】").Append(Environment.NewLine);
+            foreach (var l in lines)
             {
-                sb.Append("…（其余 ").Append(edits.Count - 15).Append(" 处详见日志）").Append(Environment.NewLine);
-                break;
+                if (l.Group != grp) continue;
+                if (shown >= 18)
+                {
+                    sb.Append("…（其余 ").Append(lines.Count - 18).Append(" 处详见日志）").Append(Environment.NewLine);
+                    shown = int.MaxValue;
+                    break;
+                }
+                sb.Append("· ").Append(l.Display).Append("：")
+                  .Append(l.Edit.OldValue.ToString(CultureInfo.InvariantCulture))
+                  .Append(" → ").Append(l.Edit.NewValue.ToString(CultureInfo.InvariantCulture));
+                if (l.IsNew) sb.Append("  [新增]");
+                sb.Append(Environment.NewLine);
+                shown++;
             }
-            sb.Append("· ").Append(edits[i].Code);
-            if (changed[i] != null) sb.Append("（").Append(changed[i].DisplayName).Append("）");
-            sb.Append("：").Append(edits[i].OldValue.ToString(CultureInfo.InvariantCulture))
-              .Append(" → ").Append(edits[i].NewValue.ToString(CultureInfo.InvariantCulture));
-            if (changed[i] != null && !changed[i].ExistsInSave) sb.Append("  [新增]");
-            sb.Append(Environment.NewLine);
+            if (shown == int.MaxValue) break;
         }
         sb.Append(Environment.NewLine).Append("写入前会自动备份原存档；写入后立刻重新解密校验，一旦发现异常会用备份还原。");
 
@@ -968,7 +1058,7 @@ public sealed class MainForm : Form
         EditBuildResult plan;
         try
         {
-            plan = _session.Build(edits);
+            plan = _session.Build(edits, PropertyCatalog.IsWritableDataKey);
         }
         catch (Exception ex)
         {
@@ -985,6 +1075,7 @@ public sealed class MainForm : Form
         {
             AppLog.Warn("安全守卫拒绝写入：" + plan.GuardMessage);
             foreach (var d in plan.UnexpectedDiffs) AppLog.Warn("  非预期差异：" + d.ToString());
+            foreach (var d in plan.Disallowed) AppLog.Warn("  白名单外键：" + d);
             MessageBox.Show(this,
                 (plan.GuardMessage ?? "安全校验未通过，已拒绝写入。") + Environment.NewLine + Environment.NewLine +
                 plan.DescribeUnexpected() + Environment.NewLine + Environment.NewLine +
@@ -1190,11 +1281,25 @@ public sealed class MainForm : Form
         try
         {
             RefreshGameState();
+
             if (CharacterCatalog.Reload(false))
             {
                 AppLog.Info("检测到角色表变化，自动重新加载");
                 UpdateCatalogLabel();
                 ApplyCatalogToGrid();
+            }
+
+            if (PropertyCatalog.Reload(false))
+            {
+                AppLog.Info("检测到属性表变化，自动重新加载");
+                RebuildPropertyGrid(true);
+                if (_liveSave != null) RebuildLiveGrid(true);
+            }
+
+            if (_liveProc != null && !MemEdit.GameProcess.IsRunning())
+            {
+                AppLog.Warn("定时器发现游戏进程已退出，断开实时连接");
+                DisconnectLive("游戏已退出");
             }
         }
         catch (Exception ex)
@@ -1243,6 +1348,14 @@ public sealed class MainForm : Form
         _btnCheckAll.Enabled = hasSession;
         _btnUncheckAll.Enabled = hasSession;
         _numBatch.Enabled = hasSession;
+
+        _btnPropBatchChecked.Enabled = hasSession;
+        _btnPropBatchAll.Enabled = hasSession;
+        _btnPropReset.Enabled = hasSession;
+        _btnPropCheckAll.Enabled = hasSession;
+        _btnPropUncheckAll.Enabled = hasSession;
+        _numPropBatch.Enabled = hasSession;
+        _cboPropGroup.Enabled = hasSession;
     }
 
     private void UpdateCatalogLabel()
@@ -1296,6 +1409,14 @@ public sealed class MainForm : Form
             }
         }
         sb.Append(";legacyShown=").Append(_chkShowLegacy.Checked);
+        sb.Append(";propRows=").Append(_propGrid.Rows.Count);
+        if (_propGrid.Rows.Count > 0)
+        {
+            var ps = _propGrid.Rows[0].Tag as PropertySlot;
+            if (ps != null) sb.Append(";propRow1=").Append(ps.Key).Append('/').Append(ps.DisplayName).Append('=').Append(ps.CurrentText);
+        }
+        sb.Append(";propCatalog=").Append(PropertyCatalog.All.Count);
+        sb.Append(";liveConnected=").Append(_liveSave == null ? "否" : ("是 pid=" + (_liveProc == null ? "?" : _liveProc.Pid.ToString(CultureInfo.InvariantCulture))));
         sb.Append(";gameRunning=").Append(_lastGameRunning);
         sb.Append(";saveEnabled=").Append(_btnSave.Enabled);
         return sb.ToString();
